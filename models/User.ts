@@ -1,6 +1,17 @@
 import mongoose from "mongoose"
 import bcrypt from "bcryptjs"
 
+// User interface definition
+export interface IUser extends mongoose.Document {
+  username: string;
+  email: string;
+  password: string;
+  pinCode: string | null;
+  avatar: string;
+  isAdmin: boolean;
+  comparePassword: (enteredPassword: string) => Promise<boolean>;
+}
+
 const userSchema = new mongoose.Schema(
   {
     username: {
@@ -35,30 +46,23 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    createdAt: {
-      type: Date,
-      default: Date.now,
-    },
   },
   { timestamps: true },
 )
 
-// Hash password before saving
 userSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next()
-
   try {
     const salt = await bcrypt.genSalt(10)
     this.password = await bcrypt.hash(this.password, salt)
     next()
   } catch (error) {
-    next(error as Error)
+    next(error as any)
   }
 })
 
-// Method to compare passwords
 userSchema.methods.comparePassword = async function (enteredPassword: string) {
   return await bcrypt.compare(enteredPassword, this.password)
 }
 
-export default mongoose.models.User || mongoose.model("User", userSchema)
+export default mongoose.models.User || mongoose.model<IUser>("User", userSchema)
