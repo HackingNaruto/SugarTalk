@@ -1,5 +1,10 @@
 import mongoose from "mongoose"
 
+// TypeScript definition for global mongoose
+declare global {
+  var mongoose: { conn: any; promise: any } | undefined;
+}
+
 if (!process.env.MONGODB_URI) {
   throw new Error("MONGODB_URI environment variable is required")
 }
@@ -11,16 +16,26 @@ if (!cached) {
 }
 
 export async function connectDB() {
-  if (cached.conn) {
+  if (cached?.conn) {
     return cached.conn
   }
 
-  if (!cached.promise) {
-    cached.promise = mongoose.connect(process.env.MONGODB_URI!).then((mongoose) => {
+  if (!cached?.promise) {
+    const opts = {
+      bufferCommands: false,
+    }
+
+    cached!.promise = mongoose.connect(process.env.MONGODB_URI!, opts).then((mongoose) => {
       return mongoose
     })
   }
 
-  cached.conn = await cached.promise
-  return cached.conn
+  try {
+    cached!.conn = await cached!.promise
+  } catch (e) {
+    cached!.promise = null
+    throw e
+  }
+
+  return cached!.conn
 }
